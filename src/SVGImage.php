@@ -6,7 +6,6 @@ use SilverStripe\Assets\Image;
 use DOMDocument;
 use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
-use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Core\Path;
 use SilverStripe\ORM\FieldType\DBField;
 
@@ -17,40 +16,39 @@ class SVGImage extends Image
 
     public function getFileType()
     {
-        if ( $this->getExtension() === 'svg' ) return "SVG image - good for line drawings";
+        if ($this->getExtension() === 'svg') return "SVG image - good for line drawings";
 
         return parent::getFileType();
     }
 
     public function getDimensions($dim = "string")
     {
-        if ( $this->getExtension() !== 'svg' || !$this->exists() ) return parent::getDimensions($dim);
+        if ($this->getExtension() !== 'svg' || !$this->exists()) return parent::getDimensions($dim);
 
-        if ( $this->getField('Filename') ) {
+        if ($this->getField('Filename')) {
             $filePath = $this->getFullPath();
 
             // parse SVG
             $out = new DOMDocument();
             $out->load($filePath);
-            if ( !is_object($out) || !is_object($out->documentElement) ) {
+            if (!is_object($out) || !is_object($out->documentElement)) {
                 return false;
             }
             // get dimensions from viewbox or else from width/height on root svg element
             $root = $out->documentElement;
-            if ( $root->hasAttribute('viewBox') ) {
+            if ($root->hasAttribute('viewBox')) {
                 $vbox = explode(' ', $root->getAttribute('viewBox'));
-                $size[ 0 ] = $vbox[ 2 ] - $vbox[ 0 ];
-                $size[ 1 ] = $vbox[ 3 ] - $vbox[ 1 ];
-            } elseif ( $root->hasAttribute('width') ) {
-                $size[ 0 ] = $root->getAttribute('width');
-                $size[ 1 ] = $root->getAttribute('height');
+                $size[0] = $vbox[2] - $vbox[0];
+                $size[1] = $vbox[3] - $vbox[1];
+            } elseif ($root->hasAttribute('width')) {
+                $size[0] = $root->getAttribute('width');
+                $size[1] = $root->getAttribute('height');
             } else {
-                return ( $dim === "string" ) ? "No size set (scalable)" : 0;
+                return ($dim === "string") ? "No size set (scalable)" : 0;
             }
 
             // (regular logic/from Image class)
-            return ( $dim === "string" ) ? "$size[0]x$size[1]" : $size[ $dim ];
-
+            return ($dim === "string") ? "$size[0]x$size[1]" : $size[$dim];
         }
     }
 
@@ -65,7 +63,7 @@ class SVGImage extends Image
      */
     public function Fit($width, $height)
     {
-        if ( $this->getExtension() === 'svg' ) return $this;
+        if ($this->getExtension() === 'svg') return $this;
 
         // else just forward to regular Image class
         return parent::Fit($width, $height);
@@ -87,19 +85,19 @@ class SVGImage extends Image
      */
     public function getFormattedImage($format)
     {
-        if ( $this->getExtension() === 'svg' ) return $this;
+        if ($this->getExtension() === 'svg') return $this;
 
         $args = func_get_args();
 
         if ($this->exists()) {
             $cacheFile = call_user_func_array(array($this, "cacheFilename"), $args);
+            $fullPath = Path::join(Director::publicFolder(), $cacheFile);
 
-            if (!file_exists(Director::baseFolder() . "/" . $cacheFile) || self::$flush) {
+            if (!file_exists($fullPath) || self::$flush) {
                 call_user_func_array(array($this, "generateFormattedImage"), $args);
             }
 
-            $cached = new Image_Cached($cacheFile, false, $this);
-            return $cached;
+            return Image::create()->setFromLocalFile($fullPath);
         }
     }
 
@@ -109,11 +107,7 @@ class SVGImage extends Image
     //
     public function IsSVG()
     {
-        if ( $this->getExtension() === 'svg' ) {
-            return true;
-        }
-
-        return false;
+        return $this->getExtension() === 'svg';
     }
 
     /**
@@ -123,7 +117,7 @@ class SVGImage extends Image
      */
     public function SVG($id = null)
     {
-        if ( !$this->IsSVG() || !class_exists(SVGImage_Template::class) ) {
+        if (!$this->IsSVG() || !class_exists(SVGImage_Template::class)) {
             return false;
         }
         $fileparts = explode(DIRECTORY_SEPARATOR, $this->getURL());
@@ -141,11 +135,10 @@ class SVGImage extends Image
      */
     public function SVG_RAW_Inline()
     {
-        $filePath = Path::join(Director::publicFolder() , $this->getURL());
+        $filePath = Path::join(Director::publicFolder(), $this->getURL());
 
-        if ( is_file($filePath) ) {
-            return DBField::create_field('HTMLFragment',file_get_contents($filePath));
+        if (is_file($filePath)) {
+            return DBField::create_field('HTMLFragment', file_get_contents($filePath));
         }
     }
-
 }
